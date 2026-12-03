@@ -45,14 +45,14 @@ class Chunk:
                  size: int,
                  data: Optional[str],
                  resource: Optional[str],
-                 last: bool = False) -> None:
+                 register_checksum: bool = False) -> None:
         self.data_objects: Optional[DataObjectManager] = data_objects
         self.path: Optional[str] = path
         self.number: int = number
         self.size: int = size
         self.data: Optional[str] = data
         self.resource: Optional[str] = resource
-        self.last: bool = last
+        self.register_checksum: bool = register_checksum
 
 
 q: queue.Queue[Chunk] = queue.Queue(4)
@@ -66,10 +66,10 @@ def irods_writer() -> None:
         if chunk.path and chunk.data_objects is not None:
             if not failure:
                 try:
-                    # Ask iRODS to register a checksum when the last chunk is closed. iRODS then
+                    # Ask iRODS to register a checksum when this chunk is closed. iRODS then
                     # hashes the whole replica in the same request, so the uploaded object has a
                     # checksum straight away. A rename of a .part object keeps that checksum.
-                    options = {kw.REG_CHKSUM_KW: ''} if chunk.last else {}
+                    options = {kw.REG_CHKSUM_KW: ''} if chunk.register_checksum else {}
                     with chunk.data_objects.open(chunk.path, 'a', chunk.resource, **options) as obj_desc:
                         obj_desc.seek(int(chunk.size * (chunk.number - 1)))
                         obj_desc.write(chunk.data)
@@ -309,7 +309,10 @@ def upload_post() -> Response:
         flow_chunk_size,
         encode_unicode_content,
         app.config.get('IRODS_DEFAULT_RESC'),
-        last=(flow_chunk_number == flow_total_chunks)
+        # Have iRODS compute the checksum when the last chunk is closed, unless disabled
+        # (then the ruleset computes it afterwards).
+        register_checksum=(flow_chunk_number == flow_total_chunks
+                           and app.config.get('UPLOAD_CHECKSUM_ON_CLOSE', True))
     ))
 
     # check at the end, and after every Gb
