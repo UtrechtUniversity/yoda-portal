@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-import orjson
+import meteorjson as orjson
 
 sys.path.append("..")
 

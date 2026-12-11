@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-__copyright__ = 'Copyright (c) 2021-2025, Utrecht University'
+__copyright__ = 'Copyright (c) 2021-2026, Utrecht University'
 __license__   = 'GPLv3, see LICENSE'
 
 import base64
@@ -11,7 +11,7 @@ import zlib
 from timeit import default_timer as timer
 from typing import Any, Dict, Optional, Tuple
 
-import orjson
+import meteorjson as orjson
 from flask import Blueprint, g, jsonify, request, Response
 from flask import current_app as app
 from irods import exception as irods_ex

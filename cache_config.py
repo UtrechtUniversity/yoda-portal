@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-__copyright__ = 'Copyright (c) 2024-2025, Utrecht University'
+__copyright__ = 'Copyright (c) 2024-2026, Utrecht University'
 __license__   = 'GPLv3, see LICENSE'
 
 import hashlib
@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
 from typing import Any, Callable, List, Optional
 
-import orjson
+import meteorjson as orjson
 from flask import current_app as app, g, request, session
 from flask_caching import Cache
 
