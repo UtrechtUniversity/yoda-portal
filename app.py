@@ -3,7 +3,9 @@
 __copyright__ = 'Copyright (c) 2021-2025, Utrecht University'
 __license__   = 'GPLv3, see LICENSE'
 
+import hashlib
 import json
+import os
 import threading
 from os import path
 from typing import Any, Dict, Optional
@@ -11,6 +13,7 @@ from typing import Any, Dict, Optional
 from flask import Flask, g, redirect, request, Response, send_from_directory, session, url_for
 from flask_session import Session
 from flask_wtf.csrf import CSRFProtect
+from werkzeug.routing import BuildError
 
 from admin.admin import admin_bp, set_theme_loader
 from api import api_bp
@@ -172,6 +175,14 @@ def static_loader() -> Optional[Response]:
         app.config.get('YODA_THEME')
     )
     if static_dir and asset_name:
+        # Asset URLs carry ?q=<commit> (see add_cache_buster), so a cached copy
+        # can never be stale. Let browsers keep them instead of revalidating
+        # ~20 files on every page view. Set STATIC_ASSET_MAX_AGE = 0 to disable.
+        max_age = app.config.get('STATIC_ASSET_MAX_AGE', 31536000)
+        if max_age and request.args.get('q'):
+            response = send_from_directory(static_dir, asset_name, max_age=max_age)
+            response.cache_control.immutable = True
+            return response
         return send_from_directory(static_dir, asset_name)
     else:
         return None
@@ -256,4 +267,40 @@ def add_security_headers(response: Response) -> Response:
 def add_cache_buster(endpoint: str, values: Dict[str, str]) -> None:
     """Add cache buster to asset (static) URLs."""
     if endpoint.endswith("static"):
-        values['q'] = app.config.get('YODA_COMMIT')
+        values['q'] = asset_version(endpoint, values.get('filename', ''))
+
+
+def asset_version(endpoint: str, filename: str) -> str:
+    """Version string for the cache buster of one static asset.
+
+    Combines the portal commit with the file that static_loader() would serve
+    for this URL right now: the active theme's copy if there is one, otherwise
+    the portal's own. Switching themes, or changing a theme file on disk, gives
+    the asset a new URL, so browsers never keep a stale copy even though
+    assets are cached for a long time.
+
+    :param endpoint: Static endpoint of the asset (e.g. 'static' or 'research_bp.static')
+    :param filename: Asset file name relative to the static folder
+
+    :returns: Cache buster value
+    """
+    commit = app.config.get('YODA_COMMIT') or ''
+    try:
+        # MapAdapter.build() does not run url_defaults, so this does not recurse.
+        url_path = app.url_map.bind('localhost').build(endpoint, {'filename': filename})
+        static_dir, asset_name = get_validated_static_path(
+            url_path,
+            url_path,
+            app.config.get('YODA_THEME_PATH'),
+            app.config.get('YODA_THEME')
+        )
+        if not static_dir:
+            return commit
+        file_path = os.path.join(static_dir, asset_name)
+        st = os.stat(file_path)
+    except (BuildError, OSError):
+        return commit
+
+    fingerprint = hashlib.blake2s(f"{file_path}:{st.st_mtime_ns}:{st.st_size}".encode(),
+                                  digest_size=6).hexdigest()
+    return f"{commit[:12]}.{fingerprint}"
