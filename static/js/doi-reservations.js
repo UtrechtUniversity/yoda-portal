@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     const name = reservation.package.split('/').pop()
     const link = `<a href="/vault/browse?dir=${encodeURIComponent(reservation.package.replace(Yoda.basePath, ''))}">${Yoda.htmlEncode(name)}</a>`
-    return reservation.status === 'attached' ? `attached to ${link}` : `used by ${link}`
+    return reservation.status === 'attached' ? `submitted with ${link}` : `used by ${link}`
   }
 
   function copyButton (doi) {
