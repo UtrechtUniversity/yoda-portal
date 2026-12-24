@@ -12,6 +12,7 @@
             <a class="dropdown-item" href="{{ url_for('user_bp.data_access') }}">Data Access Password</a>
             {% endif %}
             <a class="dropdown-item" href="{{ url_for('user_bp.data_transfer') }}">Data Transfer</a>
+            <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#doiReservationsModal">DOI Reservations</a>
             <div class="dropdown-divider"></div>
             {% if g.admin %}
             <a class="dropdown-item" href="{{ url_for('admin_bp.index') }}">Administration</a>

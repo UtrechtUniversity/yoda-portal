@@ -18,6 +18,7 @@
             <script src="{{ url_for('static', filename='js/yoda.js') }}"></script>
             {% if g.user %}
             <script src="{{ url_for('static', filename='js/yoda-top-search.js') }}"></script>
+            <script src="{{ url_for('static', filename='js/doi-reservations.js') }}"></script>
             {% endif %}
             <script>
                 Yoda.csrf = {tokenName: 'csrf_token', tokenValue: '{{ csrf_token() }}'};
@@ -124,6 +125,7 @@
 
         {% if g.user %}
         {% include 'about.html' %}
+        {% include 'doi_reservations.html' %}
         {% endif %}
         <footer class="footer">
             {% block footer %}
