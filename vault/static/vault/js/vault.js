@@ -14,6 +14,7 @@ let preservableFormatsLists = null
 let currentFolder
 let currentFile
 let previousVersion = null
+let reservedDoi = null
 let hasReadRights = true
 let researchGroupAccess = true
 let downloadChecksumReportTextTooltip
@@ -171,6 +172,8 @@ $(function () {
     const folder = $(this).attr('data-folder')
     const vault = String(folder.match(/.*\//)).replace(/\/+$/, '')
     previousVersion = null
+    reservedDoi = null
+    loadReservedDois()
     $('.previousPublications').html('')
     Yoda.call('vault_get_published_packages', { path: Yoda.basePath + vault }).then((data) => {
       if (Object.keys(data).length > 0) {
@@ -272,6 +275,12 @@ $(function () {
 
   $('body').on('click', 'button.action-confirm-data-package-select', function () {
     previousVersion = $('#submitPublication .modal-body input[type="radio"]:checked').val()
+    reservedDoi = $('#reservedDoiSelect').val() || null
+    if (reservedDoi) {
+      $('#confirmAgreementConditions .reserved-doi-confirm').text(`Using reserved DOI: ${reservedDoi}`).removeClass('hidden')
+    } else {
+      $('#confirmAgreementConditions .reserved-doi-confirm').text('').addClass('hidden')
+    }
     $('#submitPublication').modal('hide')
 
     $('#confirmAgreementConditions .modal-body').text('') // clear it first
@@ -1170,6 +1179,35 @@ function showMetadataForm (path) {
   window.location.href = 'metadata/form?path=' + encodeURIComponent(path)
 }
 
+// Provide the user's open DOI reservations in the submit modal
+// and hide the choice when there are none.
+async function loadReservedDois () {
+  const select = document.getElementById('reservedDoiSelect')
+  const section = document.querySelector('#submitPublication .reserved-doi-section')
+  select.innerHTML = ''
+  select.disabled = false
+  section.classList.add('hidden')
+
+  let data
+  try {
+    data = await Yoda.call('vault_get_reserved_dois', {}, { quiet: true })
+  } catch (e) {
+    // Do not hide the choice silently.
+    select.add(new Option('Could not load your reserved DOIs, please try again later', ''))
+    select.disabled = true
+    section.classList.remove('hidden')
+    return
+  }
+
+  const open = data.reservations.filter(reservation => reservation.status === 'open')
+  if (open.length === 0) {
+    return
+  }
+  select.add(new Option('No, assign a new DOI at publication', ''))
+  open.forEach(reservation => select.add(new Option(reservation.doi, reservation.doi)))
+  section.classList.remove('hidden')
+}
+
 async function handleVaultAction (action, folder) {
   const actionLabels = {
     submit: { label: 'Submit for publication', status: 'Submitted for publication' },
@@ -1201,6 +1239,9 @@ async function handleVaultAction (action, folder) {
     const params = { coll: Yoda.basePath + folder }
     if (action === 'submit' && previousVersion) {
       params.previous_version = previousVersion
+    }
+    if (action === 'submit' && reservedDoi) {
+      params.reserved_doi = reservedDoi
     }
     await Yoda.call(`vault_${action}`, params)
     badge.innerHTML = `${status}`

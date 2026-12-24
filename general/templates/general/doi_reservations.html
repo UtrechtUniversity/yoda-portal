@@ -1,0 +1,35 @@
+<!-- DOI reservations modal, opened from the user menu -->
+<div class="modal fade" id="doiReservationsModal" tabindex="-1" aria-labelledby="doiReservationsModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="doiReservationsModalLabel">Reserve a DOI</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>
+          Reserve a DOI now to cite your dataset in a paper before the dataset is published.
+          You can reserve up to <span class="doi-reservations-max"></span> DOIs.
+        </p>
+        <div class="alert alert-danger doi-reservations-error hidden" role="alert"></div>
+        <div class="alert alert-success doi-reservations-new hidden" role="alert"></div>
+        <div class="alert alert-warning doi-reservations-limit hidden" role="status">
+          You have reached the maximum number of reserved DOIs.
+          A reserved DOI no longer counts once its data package is published.
+        </div>
+        <strong>Your reserved DOIs (<span class="doi-reservations-count"></span> of <span class="doi-reservations-max"></span>)</strong>
+        <div class="list-group mt-2 doi-reservations-list"></div>
+        <p class="form-text mt-3">
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          A reserved DOI will work only once its data package is published.
+          To use it, choose it in the "Submit for publication" step from the vault.
+          Only you can use the DOIs reserved on your account.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-primary btn-reserve-doi">Reserve a DOI</button>
+      </div>
+    </div>
+  </div>
+</div>
